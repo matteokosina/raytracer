@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <random>
 
+// Prüft einen Treffer innerhalb des Dreiecks einschließlich t-, u- und v-Werten.
 TEST(TriangleIntersection, HitsInsideTriangle) {
     const Triangle triangle{{0,0,0},{1,0,0},{0,1,0}};
     double t=0.0, u=0.0, v=0.0;
@@ -12,6 +13,7 @@ TEST(TriangleIntersection, HitsInsideTriangle) {
     EXPECT_NEAR(v,0.25,1e-12);
 }
 
+// Prüft, dass Außen- und Parallelstrahlen korrekt verworfen werden.
 TEST(TriangleIntersection, RejectsOutsideAndParallelRays) {
     const Triangle triangle{{0,0,0},{1,0,0},{0,1,0}};
     double t=0.0, u=0.0, v=0.0;
@@ -19,6 +21,7 @@ TEST(TriangleIntersection, RejectsOutsideAndParallelRays) {
     EXPECT_FALSE(triangle.intersect({{0.2,0.2,1},{1,0,0}},0.0,10.0,t,u,v));
 }
 
+// Vergleicht Treffer, t, u und v beider Algorithmen für 20.000 Zufallsstrahlen.
 TEST(TriangleIntersection, BadouelAndMollerTrumboreAgreeOnRandomRays) {
     const Triangle triangle{{0,0,0},{1,0,0},{0,1,0}};
     std::mt19937 generator(20261026);

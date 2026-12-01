@@ -1,0 +1,205 @@
+@startuml
+title C++20 Raytracer — aktualisiertes Klassendiagramm (Aufgabe 2: k-d-Baum und AABB)
+
+left to right direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam nodesep 18
+skinparam ranksep 24
+skinparam defaultFontName "Helvetica"
+skinparam defaultFontSize 12
+
+package "math" {
+  class Vector3 <<struct>> {
+    +x, y, z: double
+    +length_squared(): double
+    +length(): double
+    +normalized(): Vector3
+    +dot(rhs: Vector3): double
+    +cross(rhs: Vector3): Vector3
+    +hadamard(rhs: Vector3): Vector3
+    +operator+(rhs: Vector3): Vector3
+    +operator-(rhs: Vector3): Vector3
+    +operator-(): Vector3
+    +operator*(s: double): Vector3
+    +operator/(s: double): Vector3
+  }
+}
+
+package "geometry" {
+  class Ray <<struct>> {
+    +origin: Vector3
+    +direction: Vector3
+    +at(t: double): Vector3
+  }
+
+  class AABB {
+    +min_bounds: Vector3
+    +max_bounds: Vector3
+    +intersect(ray: Ray, t_min: double, t_max: double): bool
+    +{static} from_triangle(tri: Triangle): AABB
+    +{static} surround(box1: AABB, box2: AABB): AABB
+  }
+
+  class KDNode {
+    +bbox: AABB
+    +left: unique_ptr<KDNode>
+    +right: unique_ptr<KDNode>
+    +triangle_indices: vector<size_t>
+    +split_axis: int
+    +split_value: double
+    +is_leaf(): bool
+  }
+
+  class KDTree {
+    -triangles_: vector<Triangle>
+    -centroids_: vector<Vector3>
+    -max_leaf_triangles_: size_t
+    -max_depth_: int
+    -root_: unique_ptr<KDNode>
+    +KDTree(triangles, max_leaf_triangles = 6, max_depth = 20)
+    +hit(ray, t_min, t_max, hit, intersect_fn, stats): bool
+    +root(): const KDNode*
+    -build(indices, depth): unique_ptr<KDNode>
+    -traverse(node, ray, t_min, closest, hit, found, intersect_fn, stats): void
+  }
+
+  enum TriangleIntersectionAlgorithm {
+    Badouel
+    MollerTrumbore
+  }
+
+  class Triangle <<struct>> {
+    +a, b, c: Vector3
+    +material: Material
+    +normal_a, normal_b, normal_c: Vector3
+    +has_vertex_normals: bool
+    +intersect(..., algorithm): bool
+    +intersect_badouel(...): bool
+    +intersect_moeller(...): bool
+    +normal(): Vector3
+    +shading_normal(u, v): Vector3
+  }
+
+  class TriangleIntersectFn <<alias>>
+
+  class Hit <<struct>> {
+    +t, u, v: double
+    +triangle_index: size_t
+  }
+}
+
+package "world" {
+  class Material <<struct>> {
+    +diffuse, specular: Vector3
+    +shininess, opacity, refractive_index: double
+  }
+
+  class World {
+    -triangles_: vector<Triangle>
+    -kdtree_: unique_ptr<KDTree>
+    +add_triangle(triangle): void
+    +build_kdtree(max_leaf_triangles = 6, max_depth = 20): void
+    +kdtree_enabled(): bool
+    +intersect(ray, t_min, t_max, hit, intersect_fn, stats): bool
+    +intersect_bruteforce(ray, t_min, t_max, hit, intersect_fn, stats): bool
+    +intersect_kdtree(ray, t_min, t_max, hit, intersect_fn, stats): bool
+    +triangles(): const vector<Triangle>&
+    +bounds_min(): Vector3
+    +bounds_max(): Vector3
+  }
+
+}
+
+package "view" {
+  class Camera {
+    -origin_, lower_left_, horizontal_, vertical_: Vector3
+    +Camera(bounds_min, bounds_max, aspect_ratio)
+    +ray(u, v): Ray
+  }
+
+  class Renderer {
+    +ProgressCallback = function<void(int)>
+    +render(world, camera, width, height, stats, intersect_fn, progress): vector<Vector3>
+  }
+}
+
+package "io" {
+  class RenderStats <<struct>> {
+    +primary_rays: atomic<uint64_t>
+    +triangle_tests: atomic<uint64_t>
+    +aabb_tests: atomic<uint64_t>
+    +reset(): void
+  }
+
+  class ObjLoader {
+    +{static} load(path): World
+  }
+
+  class BmpWriter {
+    +{static} write(path, width, height, pixels): void
+  }
+}
+
+package "CLI · raytracer.cc" {
+  class Options <<intern>> {
+    +input: string
+    +output: string
+    +width, height: int
+    +kdtree: bool
+    +intersect_fn: TriangleIntersectFn
+  }
+
+  note right of Options
+    --kdtree aktiviert die räumliche
+    Beschleunigungsstruktur.
+    --moeller / --mt wählt den
+    Dreieck-Schnittpunkttest.
+  end note
+}
+
+Ray *-- "2" Vector3
+Triangle *-- "3" Vector3
+Triangle *-- Material
+Triangle ..> TriangleIntersectionAlgorithm
+TriangleIntersectFn ..> Triangle
+
+KDNode *-- AABB
+KDNode o-- "0..1" KDNode : left / right
+KDTree *-- "0..1" KDNode : root
+KDTree *-- "0..*" Triangle : snapshot
+KDTree ..> AABB : baut Boxen
+KDTree ..> TriangleIntersectFn
+
+World *-- "0..*" Triangle
+World o-- "0..1" KDTree
+World ..> Hit
+World ..> RenderStats
+World ..> TriangleIntersectFn
+
+Camera *-- "4" Vector3
+Renderer ..> Camera
+Renderer ..> World
+Renderer ..> RenderStats
+Renderer ..> TriangleIntersectFn
+ObjLoader ..> World
+Options ..> ObjLoader
+Options ..> BmpWriter
+Options ..> TriangleIntersectFn
+
+note bottom of KDTree
+  Aufbau: Dreiecksschwerpunkte werden zyklisch
+  entlang X, Y, Z am Median geteilt.
+  Traversierung: AABB-Slab-Test verwirft
+  Teilbäume ohne möglichen Schnitt.
+end note
+
+note bottom of World
+  Ohne k-d-Baum: Brute Force über alle Dreiecke.
+  Mit k-d-Baum: Auswahl über intersect_kdtree().
+end note
+
+@enduml

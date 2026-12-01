@@ -10,13 +10,13 @@ Obwohl dieses Verfahren eine hohe visuelle Realitätsnähe mit exakten Schattenw
 
 Ziel dieser Arbeit ist es, die Ausführungszeit der Bildsynthese durch systematische Optimierungen auf verschiedenen Systemebenen drastisch zu senken. 
 
-Der vorliegende Projektbericht dokumentiert die Umsetzung und die erzielten Ergebnisse entlang der drei bearbeiteten Rechneraufgaben:
+Der vorliegende Projektbericht dokumentiert die Umsetzung und die erzielten Ergebnisse der bisher bearbeiteten Rechneraufgaben:
 
 Zunächst behandelt das erste Kapitel die mathematische Optimierung der Strahl-Dreieck-Schnittpunktberechnung. Hierbei wird der klassische Badouel-Algorithmus als unoptimierte Ausgangslage dem Möller-Trumbore-Verfahren gegenübergestellt, welches ohne explizite Ebenengleichungen und 2D-Projektionen auskommt.
 
-Das darauffolgende Kapitel widmet sich der algorithmischen Beschleunigung der Szenentraversierung. Durch den Aufbau eines hierarchischen k-d-Baums mit Median-Unterteilung und dem Einsatz von Axis-Aligned Bounding Boxes (AABB) in Kombination mit dem Slab-Test wird die Schnittpunktprüfung von einer linearen Brute-Force-Suche der Komplexität $O(N)$ auf eine logarithmische Suche der Komplexität $O(log N)$ reduziert.
+Das darauffolgende Kapitel widmet sich der algorithmischen Beschleunigung der Szenentraversierung. Durch den Aufbau eines hierarchischen, medianbasierten k-d-Baums und den Einsatz von Axis-Aligned Bounding Boxes (AABB) in Kombination mit dem Slab-Test werden im Durchschnitt viele Teilbäume verworfen. Dadurch sinkt die Zahl der notwendigen Dreieckstests gegenüber der linearen Brute-Force-Suche. Eine logarithmische Laufzeit ist dabei nicht für jeden Strahl garantiert, da sich die AABBs der Kindknoten überlappen können.
 
-Abschließend beschreibt das vierte Kapitel die hardwarenahe Optimierung mittels SIMD-Vektorisierung. Durch die Bündelung kohärenter Sehstrahlen zu Strahlpaketen werden die Berechnungen unter Ausnutzung von x86 AVX2-Instruktionen auf 256-Bit-Vektorregistern parallelisiert.
+Eine hardwarenahe SIMD-Optimierung mit AVX2 ist als mögliche weitere Ausbaustufe vorgesehen, aber im aktuellen Stand des Raytracers noch nicht implementiert.
 
 = Erste Aufgabe
 Der Raytracer ist in Module mit klar getrennten Aufgaben gegliedert. Die

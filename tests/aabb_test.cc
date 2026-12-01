@@ -3,6 +3,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 
+// Prüft positive und negative Richtungen sowie abgeschnittene Strahlintervalle.
 TEST(AABBIntersection, HandlesDirectionsAndClippedIntervals) {
     const AABB box{{0,0,0},{1,1,1}};
     EXPECT_TRUE(box.intersect({{-1,0.5,0.5},{1,0,0}},0.0,10.0));
@@ -17,6 +18,7 @@ TEST(AABBIntersection, HandlesDirectionsAndClippedIntervals) {
     EXPECT_FALSE(box.intersect({{-1,0.5,0.5},{1,0,0}},2.0,1.0));
 }
 
+// Prüft Tangentialtreffer, parallele Strahlen und Boxen mit null Breite.
 TEST(AABBIntersection, IncludesTangenciesAndZeroWidthSlabs) {
     const AABB box{{0,0,0},{1,1,1}};
     EXPECT_TRUE(box.intersect({{-1,0,1},{1,-0.0,0}},1.0,1.0));
@@ -29,6 +31,7 @@ TEST(AABBIntersection, IncludesTangenciesAndZeroWidthSlabs) {
     EXPECT_TRUE(point.intersect({{0,0,0},{1,1,1}},0.0,10.0));
 }
 
+// Prüft den numerisch stabilen Umgang mit sehr kleinen Richtungsanteilen.
 TEST(AABBIntersection, RetainsTinyNonzeroDirectionIntersections) {
     const AABB box{{0,0,0},{1,1,1}};
     EXPECT_TRUE(box.intersect({{-1,0.5,0.5},{1e-15,0,0}},0.0,2e15));
@@ -40,6 +43,7 @@ TEST(AABBIntersection, RetainsTinyNonzeroDirectionIntersections) {
     EXPECT_FALSE(box.intersect({{-tiny,0.5,0.5},{-tiny,0,0}},0.0,2.0));
 }
 
+// Prüft die Berechnung einer Dreiecksbox und das Zusammenführen zweier Boxen.
 TEST(AABBIntersection, ComputesAndMergesTriangleBounds) {
     const AABB first = AABB::from_triangle({{-2,3,0},{1,-1,0},{0,2,0}});
     EXPECT_DOUBLE_EQ(first.min_bounds.x,-2);

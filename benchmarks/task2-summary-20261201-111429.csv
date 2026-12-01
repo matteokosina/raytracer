@@ -1,0 +1,5 @@
+algorithm,traversal,runs,mean_seconds,stddev_seconds,mean_triangle_tests,mean_aabb_tests
+Badouel,bruteforce,3,123.899333,1.505902,9647480640,0
+Badouel,kdtree,3,1.129003,0.013247,11394962,29117490
+MollerTrumbore,bruteforce,3,38.181233,0.070204,9647480640,0
+MollerTrumbore,kdtree,3,1.071730,0.037695,11383645,29107284
