@@ -60,6 +60,7 @@ int main(int argc, char** argv) {
         const auto start = std::chrono::steady_clock::now();
         // Die OBJ-Szene liefert Geometrie, Materialien und die Kameragrenzen.
         World world = ObjLoader::load(options.input);
+        // Optionalen k-d-Baum nach dem Laden der unveränderten Szene aufbauen.
         if (options.kdtree) world.build_kdtree();
         const Camera camera(world.bounds_min(),world.bounds_max(),static_cast<double>(options.width)/options.height);
         RenderStats stats;
