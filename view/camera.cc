@@ -3,7 +3,7 @@
 #include <algorithm>
 
 Camera::Camera(const Vector3& bounds_min, const Vector3& bounds_max, double aspect_ratio) {
-    // Die Szenengrenzen bestimmen Mittelpunkt und Abstand der Kamera.
+    // The scene bounds determine the camera center and distance.
     const Vector3 center = (bounds_min+bounds_max)*0.5;
     const Vector3 extent = bounds_max-bounds_min;
     const double radius = std::max({extent.x,extent.y,extent.z,1e-3})*0.5;
@@ -19,6 +19,6 @@ Camera::Camera(const Vector3& bounds_min, const Vector3& bounds_max, double aspe
 }
 
 Ray Camera::ray(double u, double v) const {
-    // u und v liegen auf der Bildebene; die Richtung zeigt vom Ursprung dorthin.
+    // u and v lie on the image plane; the direction points from the origin to that position.
     return {origin_, lower_left_+horizontal_*u+vertical_*v-origin_};
 }

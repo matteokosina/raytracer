@@ -14,7 +14,7 @@ Triangle triangle_at_x(double x) {
 }
 }
 
-// Prüft, dass NaN- und Unendlichkeitswerte nicht als gültige Box-Treffer gelten.
+// Tests that NaN and infinity values are not accepted as valid box hits.
 TEST(AABBIntersection, RejectsNonFiniteRays) {
     const AABB box{{0,0,0},{1,1,1}};
     const double infinity = std::numeric_limits<double>::infinity();
@@ -26,7 +26,7 @@ TEST(AABBIntersection, RejectsNonFiniteRays) {
     EXPECT_FALSE(box.intersect({{0.5,0.5,0.5},{1,0,0}},0.0,nan));
 }
 
-// Prüft, dass Treffer genau auf dem Eintritts- oder Austrittspunkt erhalten bleiben.
+// Tests that hits exactly on entry or exit boundaries are preserved.
 TEST(AABBIntersection, IncludesExactEntryAndExitBoundaries) {
     const AABB box{{0,0,0},{1,1,1}};
 
@@ -36,7 +36,7 @@ TEST(AABBIntersection, IncludesExactEntryAndExitBoundaries) {
     EXPECT_FALSE(box.intersect({{-1,0.5,0.5},{1,0,0}},1.000001,2.0));
 }
 
-// Prüft Median-Split, Schwerpunktkoordinaten und den Achsenwechsel von X nach Y.
+// Tests median splitting, centroid coordinates, and the axis change from X to Y.
 TEST(KDTreeConstruction, UsesCentroidMedianAndCyclesFromRootAxis) {
     const std::vector<Triangle> triangles{
         triangle_at_x(0.0), triangle_at_x(10.0),
@@ -52,7 +52,7 @@ TEST(KDTreeConstruction, UsesCentroidMedianAndCyclesFromRootAxis) {
     EXPECT_EQ(tree.root()->right->split_axis,1);
 }
 
-// Prüft, dass ein verfehlter Baum die zuvor gespeicherten Trefferwerte nicht verändert.
+// Tests that a missed tree does not modify the previous hit record.
 TEST(KDTreeTraversal, PreservesHitRecordOnMiss) {
     const KDTree tree({triangle_at_x(0.0)},1,20);
     Hit hit{7.5,0.25,0.5,42};
@@ -64,7 +64,7 @@ TEST(KDTreeTraversal, PreservesHitRecordOnMiss) {
     EXPECT_EQ(hit.triangle_index,42u);
 }
 
-// Prüft, dass AABB-Pruning entfernte Dreiecke von tatsächlichen Tests ausschließt.
+// Tests that AABB pruning excludes distant triangles from actual tests.
 TEST(KDTreeTraversal, CountsOnlyTrianglesInIntersectedLeaves) {
     std::vector<Triangle> triangles;
     for (int i = 0; i < 32; ++i) triangles.push_back(triangle_at_x(i * 10.0));
@@ -79,7 +79,7 @@ TEST(KDTreeTraversal, CountsOnlyTrianglesInIntersectedLeaves) {
     EXPECT_EQ(hit.triangle_index,0u);
 }
 
-// Prüft, dass Badouel und Möller-Trumbore im k-d-Baum denselben Treffer liefern.
+// Tests that Badouel and Möller-Trumbore return the same hit in the k-d tree.
 TEST(KDTreeTraversal, UsesTheSameResultForBothIntersectionMethods) {
     const std::vector<Triangle> triangles{
         triangle_at_x(-2.0), triangle_at_x(0.0), triangle_at_x(2.0)};

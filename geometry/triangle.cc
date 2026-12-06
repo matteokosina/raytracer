@@ -6,7 +6,7 @@
 bool Triangle::intersect(const Ray& ray, double t_min, double t_max,
                          double& t_out, double& u_out, double& v_out,
                          TriangleIntersectionAlgorithm algorithm) const {
-    // Komfort-API für einzelne Abfragen und Tests; der Renderer wählt den Zeiger vorab.
+    // Convenience API for individual queries and tests; the renderer selects the pointer beforehand.
     const TriangleIntersectFn selected = algorithm == TriangleIntersectionAlgorithm::MollerTrumbore
         ? &Triangle::intersect_moeller : &Triangle::intersect_badouel;
     return (this->*selected)(ray, t_min, t_max, t_out, u_out, v_out);
@@ -14,7 +14,7 @@ bool Triangle::intersect(const Ray& ray, double t_min, double t_max,
 
 bool Triangle::intersect_moeller(const Ray& ray, double t_min, double t_max,
                                  double& t_out, double& u_out, double& v_out) const {
-    // Kantenvektoren spannen das Dreieck auf; p und determinant lösen die 3D-Gleichung.
+    // Edge vectors span the triangle; p and determinant solve the 3D equation.
     const Vector3 e1 = b-a;
     const Vector3 e2 = c-a;
     const Vector3 p = ray.direction.cross(e2);
@@ -23,7 +23,7 @@ bool Triangle::intersect_moeller(const Ray& ray, double t_min, double t_max,
     const double inverse = 1.0/determinant;
     const Vector3 offset = ray.origin-a;
     const double u = offset.dot(p)*inverse;
-    // u liegt außerhalb des Dreiecks: v und t müssen dann nicht mehr berechnet werden.
+    // u lies outside the triangle, so v and t do not need to be computed.
     if (u < 0.0 || u > 1.0) return false;
     const Vector3 q = offset.cross(e1);
     const double v = ray.direction.dot(q)*inverse;
@@ -38,7 +38,7 @@ bool Triangle::intersect_moeller(const Ray& ray, double t_min, double t_max,
 
 bool Triangle::intersect_badouel(const Ray& ray, double t_min, double t_max,
                                  double& t_out, double& u_out, double& v_out) const {
-    // Zuerst Schnitt mit der Dreiecksebene; die baryzentrischen Koordinaten folgen in 2D.
+    // First intersect the triangle plane; then compute barycentric coordinates in 2D.
     const Vector3 e1 = b-a;
     const Vector3 e2 = c-a;
     const Vector3 n = e1.cross(e2);
@@ -54,7 +54,7 @@ bool Triangle::intersect_badouel(const Ray& ray, double t_min, double t_max,
     const int dropped_axis = std::abs(n.x) > std::abs(n.y)
         ? (std::abs(n.x) > std::abs(n.z) ? 0 : 2)
         : (std::abs(n.y) > std::abs(n.z) ? 1 : 2);
-    // Die größte Normalenkomponente bestimmt die Projektion mit dem kleinsten Flächenverlust.
+    // The largest normal component selects the projection with the least area loss.
     auto coordinates = [dropped_axis](const Vector3& p) {
         if (dropped_axis == 0) return std::pair{p.y,p.z};
         if (dropped_axis == 1) return std::pair{p.x,p.z};
@@ -66,7 +66,7 @@ bool Triangle::intersect_badouel(const Ray& ray, double t_min, double t_max,
     const auto [px,py] = coordinates(point);
     const double area = (bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
     if (std::abs(area) <= 1e-18) return false;
-    // Flächenverhältnisse in der Projektion liefern u und v im ursprünglichen Dreieck.
+    // Area ratios in the projection provide u and v in the original triangle.
     const double u = ((px-ax)*(cy-ay)-(py-ay)*(cx-ax))/area;
     const double v = ((bx-ax)*(py-ay)-(by-ay)*(px-ax))/area;
     if (u < 0.0 || v < 0.0 || u+v > 1.0) return false;

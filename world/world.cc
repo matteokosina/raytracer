@@ -6,18 +6,18 @@
 void World::add_triangle(const Triangle& triangle) {
     triangles_.push_back(triangle);
 
-    // Nach einer Szenenänderung ist der bisherige Baum nicht mehr gültig.
+    // The existing tree becomes invalid after the scene changes.
     kdtree_.reset();
 }
 
 void World::build_kdtree(std::size_t max_leaf_triangles, int max_depth) {
-    // Beschleunigungsstruktur nach dem vollständigen Laden der Szene aufbauen.
+    // Build the acceleration structure after the scene has been fully loaded.
     kdtree_ = std::make_unique<KDTree>(triangles_, max_leaf_triangles, max_depth);
 }
 
 bool World::intersect(const Ray& ray, double t_min, double t_max, Hit& hit,
                       TriangleIntersectFn intersect_fn, RenderStats* stats) const {
-    // Je nach CLI-Auswahl k-d-Baum oder Brute-Force-Verfahren verwenden.
+    // Select the k-d tree or brute-force traversal according to the CLI options.
     return kdtree_ ? intersect_kdtree(ray, t_min, t_max, hit, intersect_fn, stats)
                    : intersect_bruteforce(ray, t_min, t_max, hit, intersect_fn, stats);
 }
@@ -32,9 +32,9 @@ bool World::intersect_bruteforce(const Ray& ray, double t_min, double t_max, Hit
     bool found = false;
     double closest = t_max;
 
-    // Baseline: Jedes Dreieck der Szene wird direkt getestet.
-    // Brute Force: Der obere Grenzwert wird mit jedem Treffer enger; der Methodenzeiger
-    // bleibt für alle Dreiecke gleich und vermeidet die Algorithmuswahl in dieser Schleife.
+    // Baseline: test every triangle in the scene directly.
+    // Brute force tightens the upper bound after each hit; the function pointer
+    // stays the same for all triangles and avoids algorithm selection in this loop.
     for (std::size_t i = 0; i < triangles_.size(); ++i) {
         if (stats) stats->triangle_tests.fetch_add(1, std::memory_order_relaxed);
         double t = 0.0, u = 0.0, v = 0.0;

@@ -30,8 +30,8 @@ template<WorldIntersectFn Traversal>
 Vector3 light_visibility(const World& world, const Vector3& point,
                         const Vector3& geometric_normal, const Vector3& light,
                         TriangleIntersectFn intersect_fn, RenderStats* stats) {
-    // Transparente Hindernisse werden nacheinander entlang des Schattenstrahls gesammelt.
-    // Auch diese Abfragen nutzen denselben vorgewählten Dreieckstest wie die Kamerastrahlen.
+    // Collect transparent blockers successively along the shadow ray.
+    // These queries use the same preselected triangle method as camera rays.
     const Ray shadow_ray{offset_origin(point,geometric_normal,light),light};
     Vector3 visibility{1.0,1.0,1.0};
     double t_min = 1e-6;
@@ -60,8 +60,8 @@ template<WorldIntersectFn Traversal>
 Vector3 trace(const World& world, const Ray& ray, int depth, RenderStats* stats,
               TriangleIntersectFn intersect_fn) {
     Hit hit;
-    // Ein Strahl ohne Treffer trägt nur die Hintergrundfarbe zum Pixel bei.
-    // intersect_fn wird unverändert durch Reflexions- und Brechungsstrahlen weitergereicht.
+    // A ray without a hit contributes only the background color to the pixel.
+    // Pass intersect_fn unchanged through reflection and refraction rays.
     if (!(world.*Traversal)(ray,1e-6,1e30,hit,intersect_fn,stats)) return background(ray);
 
     const Triangle& triangle = world.triangles()[hit.triangle_index];
@@ -85,7 +85,7 @@ Vector3 trace(const World& world, const Ray& ray, int depth, RenderStats* stats,
                               + (material.diffuse*(0.86*diffuse)).hadamard(visibility)
                               + (material.specular*highlight).hadamard(visibility);
 
-    // Fresnel-Werte teilen die Materialfarbe auf lokale Farbe, Reflexion und Brechung auf.
+    // Fresnel values distribute the material color among local shading, reflection, and refraction.
     const double opacity = std::clamp(material.opacity,0.0,1.0);
     const double specular_level = std::clamp(std::max({material.specular.x,
         material.specular.y,material.specular.z}),0.0,0.95);
@@ -98,7 +98,7 @@ Vector3 trace(const World& world, const Ray& ray, int depth, RenderStats* stats,
     double transmission_weight = (1.0-opacity)*(1.0-reflection_weight);
     const double local_weight = opacity*(1.0-reflection_weight);
 
-    // Begrenze Reflexion und Brechung, damit die Rekursion endlich bleibt.
+    // Limit reflection and refraction so the recursion remains finite.
     if (depth >= kMaxReflectionDepth ||
         (reflection_weight < 0.001 && transmission_weight < 0.001))
         return local_color*local_weight + background(ray)*
@@ -107,7 +107,7 @@ Vector3 trace(const World& world, const Ray& ray, int depth, RenderStats* stats,
     const Vector3 incoming = ray.direction.normalized();
     const Vector3 reflected = (incoming-normal*(2.0*incoming.dot(normal))).normalized();
     const Ray reflection_ray{offset_origin(point,geometric_normal,reflected),reflected};
-    // Jeder Folgestrahl fragt dieselbe Szene mit demselben Schnittverfahren ab.
+    // Every secondary ray queries the same scene with the same intersection method.
     const Vector3 reflected_color = trace<Traversal>(world,reflection_ray,depth+1,stats,intersect_fn);
     Vector3 color = local_color*local_weight + reflected_color*reflection_weight;
 
@@ -129,10 +129,10 @@ std::vector<Vector3> render_impl(const World& world, const Camera& camera,
                                  int width, int height, RenderStats* stats,
                                  TriangleIntersectFn intersect_fn,
                                  const Renderer::ProgressCallback& progress) {
-    // Der Algorithmus steht vor dem Eintritt in die Pixel- und Dreiecksschleifen fest.
+    // Select the traversal before entering the pixel and triangle loops.
     std::vector<Vector3> pixels(static_cast<std::size_t>(width)*height);
     int last_percent = -1;
-    // Pro Pixel wird ein Strahl durch die Pixelmitte verfolgt.
+    // Trace one ray through the center of each pixel.
     for (int y=0;y<height;++y) {
         for (int x=0;x<width;++x) {
             if (stats) stats->primary_rays.fetch_add(1, std::memory_order_relaxed);

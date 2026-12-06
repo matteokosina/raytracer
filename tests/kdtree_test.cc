@@ -63,7 +63,7 @@ void verify_node(const KDNode& node, int depth, std::size_t leaf_limit, int dept
 }
 }
 
-// Prüft, dass alle Dreiecksindizes erhalten bleiben und die Achsen zyklisch wechseln.
+// Tests that all triangle indices are preserved and axes cycle through X, Y, and Z.
 TEST(KDTreeConstruction, PartitionsAllIndicesAndCyclesAxes) {
     const World world = test_mesh();
     const KDTree tree(world.triangles(),4,20);
@@ -75,7 +75,7 @@ TEST(KDTreeConstruction, PartitionsAllIndicesAndCyclesAxes) {
     for (std::size_t i = 0; i < indices.size(); ++i) EXPECT_EQ(indices[i],i);
 }
 
-// Prüft leere Bäume, Einzelknoten, Tiefenlimits und identische Schwerpunkte.
+// Tests empty trees, singleton trees, depth limits, and identical centroids.
 TEST(KDTreeConstruction, HandlesEmptySingletonDepthLimitAndRepeatedCentroids) {
     const KDTree empty({});
     EXPECT_EQ(empty.root(),nullptr);
@@ -103,7 +103,7 @@ TEST(KDTreeConstruction, HandlesEmptySingletonDepthLimitAndRepeatedCentroids) {
     EXPECT_THROW(KDTree(duplicates,1,-1),std::invalid_argument);
 }
 
-// Vergleicht k-d-Baum und Brute Force für viele Zufallsstrahlen und beide Algorithmen.
+// Compares the k-d tree and brute force for many random rays and both algorithms.
 TEST(KDTreeTraversal, ExactlyMatchesBruteForceForRandomMeshRays) {
     World world = test_mesh();
     world.build_kdtree();
@@ -131,7 +131,7 @@ TEST(KDTreeTraversal, ExactlyMatchesBruteForceForRandomMeshRays) {
     EXPECT_LT(tree_stats.triangle_tests.load(),brute_stats.triangle_tests.load()/4);
 }
 
-// Prüft die Trefferidentität des k-d-Baums auf der realen OBJ-Testszene.
+// Tests k-d tree hit identity on the real OBJ test scene.
 TEST(KDTreeTraversal, ExactlyMatchesBruteForceForOBJMesh) {
     World world = ObjLoader::load(TEST_SCENE_PATH);
     world.build_kdtree();
@@ -146,7 +146,7 @@ TEST(KDTreeTraversal, ExactlyMatchesBruteForceForOBJMesh) {
     }
 }
 
-// Prüft Dreiecke über der Split-Ebene und deterministische Gleichstandsauflösung.
+// Tests triangles crossing the split plane and deterministic tie resolution.
 TEST(KDTreeTraversal, HandlesSplitCrossingTrianglesAndEqualDistanceTies) {
     World world;
     world.add_triangle({{-10,-1,2},{2,-1,2},{2,1,2}});
@@ -164,7 +164,7 @@ TEST(KDTreeTraversal, HandlesSplitCrossingTrianglesAndEqualDistanceTies) {
     EXPECT_EQ(hit.triangle_index,2u);
 }
 
-// Prüft die Statistikzähler und dass ein Root-AABB-Miss Dreieckstests verhindert.
+// Tests statistics counters and verifies that a root AABB miss prevents triangle tests.
 TEST(KDTreeTraversal, CountsActualTestsAndPrunesRootMisses) {
     World world;
     world.add_triangle({{0,0,0},{1,0,0},{0,1,0}});
@@ -180,7 +180,7 @@ TEST(KDTreeTraversal, CountsActualTestsAndPrunesRootMisses) {
     EXPECT_EQ(stats.triangle_tests.load(),1u);
 }
 
-// Prüft Move-Sicherheit und die Invalidierung des Baums nach Szenenänderungen.
+// Tests move safety and tree invalidation after a scene mutation.
 TEST(WorldAcceleration, SurvivesMovesAndInvalidatesOnSceneMutation) {
     World original = test_mesh();
     original.build_kdtree();
@@ -196,7 +196,7 @@ TEST(WorldAcceleration, SurvivesMovesAndInvalidatesOnSceneMutation) {
     compare_hits(moved,{{0.25,0.25,5},{0,0,-1}},0,10,&Triangle::intersect_badouel);
 }
 
-// Vergleicht die gerenderten Pixel mit und ohne k-d-Baum einschließlich Folgestrahlen.
+// Compares rendered pixels with and without the k-d tree, including secondary rays.
 TEST(RendererAcceleration, ProducesIdenticalPixelsIncludingSecondaryRays) {
     World world = ObjLoader::load(TEST_SCENE_PATH);
     const Camera camera(world.bounds_min(),world.bounds_max(),2.0);

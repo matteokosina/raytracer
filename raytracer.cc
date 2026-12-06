@@ -16,7 +16,7 @@ struct Options {
     int width = 1280;
     int height = 720;
     bool kdtree = false;
-    // Standardverfahren; --mt ersetzt diesen Zeiger beim Parsen genau einmal.
+    // Default method; --mt replaces this pointer once during option parsing.
     TriangleIntersectFn intersect_fn = &Triangle::intersect_badouel;
 };
 
@@ -39,7 +39,7 @@ Options parse_options(int argc, char** argv) {
         else if (arg == "-o") options.output = next("-o");
         else if (arg == "-i" || arg == "--input") options.input = next("--input");
         else if (arg == "--kdtree") options.kdtree = true;
-        // Die Auswahl geschieht vor dem Rendern und nicht pro Strahl oder Dreieck.
+        // Select the method before rendering, not once per ray or triangle.
         else if (arg == "--moeller" || arg == "--mt")
             options.intersect_fn = &Triangle::intersect_moeller;
         else if (arg == "--help" || arg == "-help") {
@@ -55,12 +55,12 @@ Options parse_options(int argc, char** argv) {
 int main(int argc, char** argv) {
     try {
         const Options options = parse_options(argc,argv);
-        // Flags ändern Algorithmus und Ausgabe, nicht den gemeinsamen Renderablauf.
-        // Die Messung umfasst Laden, Rendering und Schreiben der BMP-Datei.
+        // Flags change the algorithm and output, not the shared render pipeline.
+        // The measurement includes loading, rendering, and writing the BMP file.
         const auto start = std::chrono::steady_clock::now();
-        // Die OBJ-Szene liefert Geometrie, Materialien und die Kameragrenzen.
+        // The OBJ scene provides geometry, materials, and the camera bounds.
         World world = ObjLoader::load(options.input);
-        // Optionalen k-d-Baum nach dem Laden der unveränderten Szene aufbauen.
+        // Optionally build the k-d tree after loading the unchanged scene.
         if (options.kdtree) world.build_kdtree();
         const Camera camera(world.bounds_min(),world.bounds_max(),static_cast<double>(options.width)/options.height);
         RenderStats stats;
@@ -73,7 +73,7 @@ int main(int argc, char** argv) {
                           << std::setw(3) << percent << '%' << std::flush;
                 if (percent == 100) std::cerr << '\n';
             });
-        // Erst nach vollständigem Rendering wird der Pixelpuffer als BMP geschrieben.
+        // Write the pixel buffer as a BMP only after rendering is complete.
         BmpWriter::write(options.output,options.width,options.height,pixels);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
         std::cout << "Loaded " << world.triangles().size() << " triangles\n"

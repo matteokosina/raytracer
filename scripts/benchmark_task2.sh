@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Reproduzierbarer End-to-End-Benchmark für Aufgabe 2.
-# Die Laufzeit umfasst Laden, Rendering und BMP-Ausgabe des Raytracers.
+# Reproducible end-to-end benchmark for task 2.
+# The runtime includes scene loading, rendering, and BMP output.
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 project_dir="$(cd "$script_dir/.." && pwd)"
