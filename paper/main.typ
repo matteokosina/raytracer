@@ -12,6 +12,7 @@
 
 #include "chapters/00-intro.typ"
 #include "chapters/01-ex2.typ"
+#include "kapitel5_avx.typ"
 #pagebreak()
 #bibliography("references.bib", title: [Literatur und Bildquellen], style: "ieee")
 #include "appendix.typ"

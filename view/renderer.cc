@@ -58,11 +58,12 @@ bool refract(const Vector3& incoming, const Vector3& normal, double eta,
 
 template<WorldIntersectFn Traversal>
 Vector3 trace(const World& world, const Ray& ray, int depth, RenderStats* stats,
-              TriangleIntersectFn intersect_fn) {
+              TriangleIntersectFn intersect_fn, const Hit* initial_hit = nullptr) {
     Hit hit;
     // A ray without a hit contributes only the background color to the pixel.
     // Pass intersect_fn unchanged through reflection and refraction rays.
-    if (!(world.*Traversal)(ray,1e-6,1e30,hit,intersect_fn,stats)) return background(ray);
+    if (initial_hit) hit = *initial_hit;
+    else if (!(world.*Traversal)(ray,1e-6,1e30,hit,intersect_fn,stats)) return background(ray);
 
     const Triangle& triangle = world.triangles()[hit.triangle_index];
     const Material& material = triangle.material;
@@ -148,13 +149,46 @@ std::vector<Vector3> render_impl(const World& world, const Camera& camera,
     }
     return pixels;
 }
+
+template<WorldIntersectFn Traversal>
+std::vector<Vector3> render_packet_impl(const World& world, const Camera& camera,
+                                        int width, int height, RenderStats* stats,
+                                        TriangleIntersectFn intersect_fn,
+                                        const Renderer::ProgressCallback& progress) {
+    std::vector<Vector3> pixels(static_cast<std::size_t>(width)*height);
+    int last_percent = -1;
+    for (int y=0; y<height; y+=2) {
+        for (int x=0; x<width; x+=2) {
+            const int x1 = std::min(x+1,width-1), y1 = std::min(y+1,height-1);
+            const RayPacket4 packet = camera.generate_ray_packet_2x2(x,y,width,height);
+            Hit hits[4];
+            const int mask = world.intersect_packet(packet,1e-6,1e30,hits,intersect_fn,stats);
+            const int px[4] = {x,x1,x,x1}, py[4] = {y,y,y1,y1};
+            for (int lane=0; lane<4; ++lane) {
+                if (lane == 1 && x1 == x) continue;
+                if (lane == 2 && y1 == y) continue;
+                if (lane == 3 && (x1 == x || y1 == y)) continue;
+                if (stats) stats->primary_rays.fetch_add(1,std::memory_order_relaxed);
+                const Ray ray = packet.ray(lane);
+                pixels[static_cast<std::size_t>(py[lane])*width+px[lane]] =
+                    (mask & (1<<lane)) ? trace<Traversal>(world,ray,0,stats,intersect_fn,&hits[lane])
+                                       : background(ray);
+            }
+        }
+        const int percent = (100*std::min(y+2,height))/height;
+        if (progress && percent != last_percent) { progress(percent); last_percent = percent; }
+    }
+    return pixels;
+}
 }
 
 std::vector<Vector3> Renderer::render(const World& world, const Camera& camera,
                                       int width, int height, RenderStats* stats,
                                       TriangleIntersectFn intersect_fn,
-                                      ProgressCallback progress) {
+                                      ProgressCallback progress, bool avx) {
     if (world.kdtree_enabled())
-        return render_impl<&World::intersect_kdtree>(world,camera,width,height,stats,intersect_fn,progress);
-    return render_impl<&World::intersect_bruteforce>(world,camera,width,height,stats,intersect_fn,progress);
+        return avx ? render_packet_impl<&World::intersect_kdtree>(world,camera,width,height,stats,intersect_fn,progress)
+                   : render_impl<&World::intersect_kdtree>(world,camera,width,height,stats,intersect_fn,progress);
+    return avx ? render_packet_impl<&World::intersect_bruteforce>(world,camera,width,height,stats,intersect_fn,progress)
+               : render_impl<&World::intersect_bruteforce>(world,camera,width,height,stats,intersect_fn,progress);
 }

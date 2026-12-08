@@ -16,6 +16,7 @@ struct Options {
     int width = 1280;
     int height = 720;
     bool kdtree = false;
+    bool avx = false;
     // Default method; --mt replaces this pointer once during option parsing.
     TriangleIntersectFn intersect_fn = &Triangle::intersect_badouel;
 };
@@ -39,12 +40,13 @@ Options parse_options(int argc, char** argv) {
         else if (arg == "-o") options.output = next("-o");
         else if (arg == "-i" || arg == "--input") options.input = next("--input");
         else if (arg == "--kdtree") options.kdtree = true;
+        else if (arg == "--avx") { options.avx = true; options.intersect_fn = &Triangle::intersect_moeller; }
         // Select the method before rendering, not once per ray or triangle.
         else if (arg == "--moeller" || arg == "--mt")
             options.intersect_fn = &Triangle::intersect_moeller;
         else if (arg == "--help" || arg == "-help") {
             std::cout << "Usage: raytracer [-i scene.obj] [-w pixels] [-h pixels] [-o image.bmp] [--moeller|--mt] [--kdtree]\n"
-                      << "Default: Badouel triangle intersection with brute-force traversal\n";
+                      << "Default: Badouel triangle intersection with brute-force traversal; --avx enables 2x2 AVX2 packets\n";
             std::exit(0);
         } else throw std::runtime_error("Unknown option: "+arg);
     }
@@ -72,7 +74,7 @@ int main(int argc, char** argv) {
                           << std::string(bar_width-completed,'-') << "] "
                           << std::setw(3) << percent << '%' << std::flush;
                 if (percent == 100) std::cerr << '\n';
-            });
+            },options.avx);
         // Write the pixel buffer as a BMP only after rendering is complete.
         BmpWriter::write(options.output,options.width,options.height,pixels);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
@@ -81,6 +83,7 @@ int main(int argc, char** argv) {
                   << (options.intersect_fn == &Triangle::intersect_moeller
                       ? "Moller-Trumbore" : "Badouel") << "\n"
                   << "Traversal: " << (world.kdtree_enabled() ? "k-d tree" : "brute force") << "\n"
+                  << "Packet tracing: " << (options.avx ? "AVX2 2x2" : "scalar") << "\n"
                   << "Rendered " << stats.primary_rays << " rays; triangle tests: " << stats.triangle_tests
                   << "; AABB tests: " << stats.aabb_tests << "\n"
                   << "Wrote " << options.output << " in " << seconds << " s\n";

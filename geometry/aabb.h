@@ -19,6 +19,8 @@ public:
      * their intersections without overflowing a reciprocal or computing 0*infinity.
      */
     [[nodiscard]] bool intersect(const Ray& ray, double t_min, double t_max) const;
+    /** Tests four rays against this box using an AVX2 slab intersection. */
+    [[nodiscard]] int intersect_packet(const RayPacket4& packet, double t_min, double t_max) const;
 
     /** Computes the component-wise bounds of all three vertices.
      * @param tri Triangle with finite world-space vertices.

@@ -3,7 +3,7 @@
 #include <cmath>
 
 /** A three-dimensional vector with double precision components. */
-struct Vector3 {
+struct alignas(32) Vector3 {
     double x = 0.0; ///< X coordinate in world units.
     double y = 0.0; ///< Y coordinate in world units.
     double z = 0.0; ///< Z coordinate in world units.

@@ -47,6 +47,35 @@ bool World::intersect_bruteforce(const Ray& ray, double t_min, double t_max, Hit
     return found;
 }
 
+int World::intersect_packet(const RayPacket4& packet, double t_min, double t_max,
+                            Hit (&hits)[4], TriangleIntersectFn intersect_fn,
+                            RenderStats* stats) const {
+    if (intersect_fn != &Triangle::intersect_moeller) {
+        int mask = 0;
+        for (int lane=0; lane<4; ++lane)
+            if (intersect(packet.ray(lane),t_min,t_max,hits[lane],intersect_fn,stats)) mask |= 1<<lane;
+        return mask;
+    }
+    if (kdtree_) {
+        int mask = 0;
+        for (int lane=0; lane<4; ++lane) {
+            if (intersect_kdtree(packet.ray(lane),t_min,t_max,hits[lane],intersect_fn,stats)) mask |= 1<<lane;
+        }
+        return mask;
+    }
+    int mask = 0;
+    double closest[4] = {t_max,t_max,t_max,t_max};
+    for (std::size_t i=0; i<triangles_.size(); ++i) {
+        double t[4], u[4], v[4];
+        if (stats) stats->triangle_tests.fetch_add(4,std::memory_order_relaxed);
+        const int candidates = triangles_[i].intersect_moeller_packet(packet,t_min,t_max,t,u,v);
+        for (int lane=0; lane<4; ++lane) if ((candidates & (1<<lane)) && t[lane] <= closest[lane]) {
+            closest[lane] = t[lane]; hits[lane] = {t[lane],u[lane],v[lane],i}; mask |= 1<<lane;
+        }
+    }
+    return mask;
+}
+
 Vector3 World::bounds_min() const {
     Vector3 result{std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity(), std::numeric_limits<double>::infinity()};
     for (const auto& tri : triangles_) for (const auto& p : {tri.a, tri.b, tri.c}) {

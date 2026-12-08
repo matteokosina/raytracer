@@ -26,5 +26,5 @@ public:
     [[nodiscard]] static std::vector<Vector3> render(const World& world, const Camera& camera,
                                                       int width, int height, RenderStats* stats = nullptr,
                                                       TriangleIntersectFn intersect_fn = &Triangle::intersect_badouel,
-                                                      ProgressCallback progress = {});
+                                                      ProgressCallback progress = {}, bool avx = false);
 };

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "geometry/ray.h"
+#include "geometry/ray_packet.h"
 #include "world/material.h"
 
 /** Available scalar ray-triangle intersection methods. */
@@ -39,6 +40,16 @@ struct Triangle {
     /** Möller–Trumbore implementation, callable directly by the traversal loop. */
     [[nodiscard]] bool intersect_moeller(const Ray& ray, double t_min, double t_max,
                                          double& t_out, double& u_out, double& v_out) const;
+    /** Intersects four rays against this triangle with AVX2.
+     * @param packet Four coherent rays in SoA layout.
+     * @param t_min Lower accepted parameter for every lane.
+     * @param t_max Upper accepted parameter for every lane.
+     * @param t_out,u_out,v_out Receives one result per lane.
+     * @return Four-bit mask; bit i is set when lane i hits.
+     */
+    [[nodiscard]] int intersect_moeller_packet(const RayPacket4& packet, double t_min, double t_max,
+                                               double (&t_out)[4], double (&u_out)[4],
+                                               double (&v_out)[4]) const;
     /** Returns the unit geometric normal; degenerate triangles return zero. */
     [[nodiscard]] Vector3 normal() const { return (b-a).cross(c-a).normalized(); }
     /** Interpolates OBJ vertex normals with barycentric weights and normalizes the result. */

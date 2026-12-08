@@ -5,6 +5,28 @@
 #include <limits>
 #include <utility>
 
+int AABB::intersect_packet(const RayPacket4& packet, double t_min, double t_max) const {
+#if !defined(RAYTRACER_USE_AVX2)
+    int mask = 0;
+    for (int lane=0; lane<4; ++lane)
+        if (intersect(packet.ray(lane),t_min,t_max)) mask |= 1<<lane;
+    return mask;
+#else
+    __m256d entry = _mm256_set1_pd(t_min), exit = _mm256_set1_pd(t_max);
+    const __m256d lower[3] = {_mm256_set1_pd(min_bounds.x),_mm256_set1_pd(min_bounds.y),_mm256_set1_pd(min_bounds.z)};
+    const __m256d upper[3] = {_mm256_set1_pd(max_bounds.x),_mm256_set1_pd(max_bounds.y),_mm256_set1_pd(max_bounds.z)};
+    const __m256d origins[3] = {packet.ox,packet.oy,packet.oz};
+    const __m256d inverse[3] = {packet.inv_dx,packet.inv_dy,packet.inv_dz};
+    for (int axis=0; axis<3; ++axis) {
+        const __m256d a = _mm256_mul_pd(_mm256_sub_pd(lower[axis],origins[axis]),inverse[axis]);
+        const __m256d b = _mm256_mul_pd(_mm256_sub_pd(upper[axis],origins[axis]),inverse[axis]);
+        entry = _mm256_max_pd(entry,_mm256_min_pd(a,b));
+        exit = _mm256_min_pd(exit,_mm256_max_pd(a,b));
+    }
+    return _mm256_movemask_pd(_mm256_cmp_pd(entry,exit,_CMP_LE_OQ));
+#endif
+}
+
 bool AABB::intersect(const Ray& ray, double t_min, double t_max) const {
     // Invalid or reversed ray intervals cannot intersect the box.
     if (std::isnan(t_min) || std::isnan(t_max) || t_min > t_max) return false;

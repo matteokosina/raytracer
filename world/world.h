@@ -57,6 +57,16 @@ public:
     [[nodiscard]] bool intersect_kdtree(const Ray& ray, double t_min, double t_max,
                                         Hit& hit, TriangleIntersectFn intersect_fn = &Triangle::intersect_badouel,
                                         RenderStats* stats = nullptr) const;
+    /** Intersects four rays against the scene with SIMD triangle tests.
+     * @param packet Four coherent primary rays.
+     * @param hits Receives the closest hit for each lane; untouched on misses.
+     * @return Four-bit hit mask.
+     * @note The packet kernel is used for brute-force scenes. A k-d tree keeps
+     * its exact scalar near-first traversal for each lane.
+     */
+    [[nodiscard]] int intersect_packet(const RayPacket4& packet, double t_min, double t_max,
+                                       Hit (&hits)[4], TriangleIntersectFn intersect_fn,
+                                       RenderStats* stats = nullptr) const;
 
     /** @return Read-only scene triangles in original order; valid until scene mutation. */
     [[nodiscard]] const std::vector<Triangle>& triangles() const { return triangles_; }

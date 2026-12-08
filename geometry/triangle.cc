@@ -3,6 +3,44 @@
 #include <cmath>
 #include <utility>
 
+int Triangle::intersect_moeller_packet(const RayPacket4& packet, double t_min, double t_max,
+                                       double (&t_out)[4], double (&u_out)[4],
+                                       double (&v_out)[4]) const {
+#if !defined(RAYTRACER_USE_AVX2)
+    int mask = 0;
+    for (int lane=0; lane<4; ++lane)
+        if (intersect_moeller(packet.ray(lane),t_min,t_max,t_out[lane],u_out[lane],v_out[lane])) mask |= 1<<lane;
+    return mask;
+#else
+    const __m256d e1x = _mm256_set1_pd(b.x-a.x), e1y = _mm256_set1_pd(b.y-a.y), e1z = _mm256_set1_pd(b.z-a.z);
+    const __m256d e2x = _mm256_set1_pd(c.x-a.x), e2y = _mm256_set1_pd(c.y-a.y), e2z = _mm256_set1_pd(c.z-a.z);
+    const __m256d px = _mm256_sub_pd(_mm256_mul_pd(packet.dy,e2z), _mm256_mul_pd(packet.dz,e2y));
+    const __m256d py = _mm256_sub_pd(_mm256_mul_pd(packet.dz,e2x), _mm256_mul_pd(packet.dx,e2z));
+    const __m256d pz = _mm256_sub_pd(_mm256_mul_pd(packet.dx,e2y), _mm256_mul_pd(packet.dy,e2x));
+    const __m256d det = _mm256_add_pd(_mm256_add_pd(_mm256_mul_pd(e1x,px), _mm256_mul_pd(e1y,py)), _mm256_mul_pd(e1z,pz));
+    const __m256d inv = _mm256_div_pd(_mm256_set1_pd(1.0), det);
+    const __m256d tx = _mm256_sub_pd(packet.ox,_mm256_set1_pd(a.x));
+    const __m256d ty = _mm256_sub_pd(packet.oy,_mm256_set1_pd(a.y));
+    const __m256d tz = _mm256_sub_pd(packet.oz,_mm256_set1_pd(a.z));
+    const __m256d u = _mm256_mul_pd(_mm256_add_pd(_mm256_add_pd(_mm256_mul_pd(tx,px),_mm256_mul_pd(ty,py)),_mm256_mul_pd(tz,pz)),inv);
+    const __m256d qx = _mm256_sub_pd(_mm256_mul_pd(ty,e1z),_mm256_mul_pd(tz,e1y));
+    const __m256d qy = _mm256_sub_pd(_mm256_mul_pd(tz,e1x),_mm256_mul_pd(tx,e1z));
+    const __m256d qz = _mm256_sub_pd(_mm256_mul_pd(tx,e1y),_mm256_mul_pd(ty,e1x));
+    const __m256d v = _mm256_mul_pd(_mm256_add_pd(_mm256_add_pd(_mm256_mul_pd(packet.dx,qx),_mm256_mul_pd(packet.dy,qy)),_mm256_mul_pd(packet.dz,qz)),inv);
+    const __m256d t = _mm256_mul_pd(_mm256_add_pd(_mm256_add_pd(_mm256_mul_pd(e2x,qx),_mm256_mul_pd(e2y,qy)),_mm256_mul_pd(e2z,qz)),inv);
+    const __m256d eps = _mm256_set1_pd(1e-12), zero = _mm256_setzero_pd(), one = _mm256_set1_pd(1.0);
+    __m256d valid = _mm256_cmp_pd(_mm256_andnot_pd(_mm256_set1_pd(-0.0),det),eps,_CMP_GT_OQ);
+    valid = _mm256_and_pd(valid,_mm256_cmp_pd(u,zero,_CMP_GE_OQ));
+    valid = _mm256_and_pd(valid,_mm256_cmp_pd(u,one,_CMP_LE_OQ));
+    valid = _mm256_and_pd(valid,_mm256_cmp_pd(v,zero,_CMP_GE_OQ));
+    valid = _mm256_and_pd(valid,_mm256_cmp_pd(_mm256_add_pd(u,v),one,_CMP_LE_OQ));
+    valid = _mm256_and_pd(valid,_mm256_cmp_pd(t,_mm256_set1_pd(t_min),_CMP_GE_OQ));
+    valid = _mm256_and_pd(valid,_mm256_cmp_pd(t,_mm256_set1_pd(t_max),_CMP_LE_OQ));
+    _mm256_store_pd(t_out,t); _mm256_store_pd(u_out,u); _mm256_store_pd(v_out,v);
+    return _mm256_movemask_pd(valid);
+#endif
+}
+
 bool Triangle::intersect(const Ray& ray, double t_min, double t_max,
                          double& t_out, double& u_out, double& v_out,
                          TriangleIntersectionAlgorithm algorithm) const {

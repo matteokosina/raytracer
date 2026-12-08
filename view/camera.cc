@@ -22,3 +22,10 @@ Ray Camera::ray(double u, double v) const {
     // u and v lie on the image plane; the direction points from the origin to that position.
     return {origin_, lower_left_+horizontal_*u+vertical_*v-origin_};
 }
+
+RayPacket4 Camera::generate_ray_packet_2x2(int x, int y, int width, int height) const {
+    const auto pixel_ray = [this,width,height](int px, int py) {
+        return ray((px+0.5)/width,1.0-(py+0.5)/height);
+    };
+    return RayPacket4({pixel_ray(x,y),pixel_ray(x+1,y),pixel_ray(x,y+1),pixel_ray(x+1,y+1)});
+}
